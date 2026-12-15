@@ -47,16 +47,32 @@ jobs:
 
       # ---- 可选:VLESS 节点 -> sing-box 本地 SOCKS5 ----
       - name: Setup optional VLESS node
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$NODE_LINK" ]; then
             echo "NODE_LINK 为空,直连"
             echo "IS_PROXY=false" >> "$GITHUB_ENV"
             exit 0
           fi
+          URL=$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/SagerNet/sing-box/releases/latest 2>/dev/null \
+            | grep -o 'https://[^"]*linux-amd64\.tar\.gz' | head -n1 || true)
+          if [ -z "$URL" ]; then
+            echo "GitHub API 获取失败,尝试通过 releases/latest 重定向解析版本..."
+            TAG=$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+              https://github.com/SagerNet/sing-box/releases/latest | sed 's#.*/tag/##' || true)
+            if [ -n "$TAG" ] && [ "$TAG" != "https://github.com/SagerNet/sing-box/releases/latest" ]; then
+              VER="${TAG#v}"
+              URL="https://github.com/SagerNet/sing-box/releases/download/${TAG}/sing-box-${VER}-linux-amd64.tar.gz"
+            fi
+          fi
+          if [ -z "$URL" ] || ! curl -fsSL --retry 3 "$URL" -o sb.tgz; then
+            echo "sing-box 下载失败,回退直连"
+            echo "IS_PROXY=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
           set -e
-          URL=$(curl -fsSL https://api.github.com/repos/SagerNet/sing-box/releases/latest \
-            | grep -o 'https://[^"]*linux-amd64\.tar\.gz' | head -n1)
-          curl -fsSL "$URL" -o sb.tgz
           mkdir -p sb && tar -xzf sb.tgz -C sb --strip-components=1
           python scripts/vless_to_singbox.py "$NODE_LINK" > sb/config.json
           nohup ./sb/sing-box run -c sb/config.json > sb/sing-box.log 2>&1 &
