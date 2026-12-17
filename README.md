@@ -24,6 +24,6 @@ latest 版 Xray（v26.x）→ 配置里带 allowInsecure 字段直接被拒绝�
 #sing-box    
 GitHub Secrets里添加密钥变量：NODE_LINK（VLESS 节点链接 根据值分别生成 wsSettings / tcpSettings / grpcSettings / httpSettings兼容多种格式）。
 工作流 Setup optional VLESS node 步骤会检查,下载并运行sing-box本机拉起本地代理,会在本机上监听本地 socks5://127.0.0.1:1080,浏览器（登录、点续期）→ 走这个本地代理.
-工作流结束时（Cleanup proxy）会强制杀掉 sing-box 进程并清理配置文件。
+工作流结束时（Cleanup proxy）会强制杀掉 sing-box 进程并清理配置文件。这个工作流记录只保留最近一次之前的全部删掉。
 
 -引入 puppeteer-real-browser 插件。
